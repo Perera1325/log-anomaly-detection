@@ -709,3 +709,5 @@
 2026-12-01 10:23:30,376 [CRITICAL] user=METHUM at 2026-12-01 03:38:19 | models=IsolationForest+OneClassSVM+LOF | fail_ratio=0.179 off_hours=0.179 pcs=2 max_fail_streak=5
 2026-12-01 10:23:47,186 [HIGH] user=METHUM at 2026-12-01 03:13:00 | models=OneClassSVM+LOF | fail_ratio=0.042 off_hours=0.042 pcs=2 max_fail_streak=1
 2026-12-01 10:23:47,409 [CRITICAL] user=METHUM at 2026-12-01 03:13:19 | models=IsolationForest+OneClassSVM+LOF | fail_ratio=0.179 off_hours=0.179 pcs=2 max_fail_streak=5
+2026-12-01 11:31:08,621 [HIGH] user=METHUM at 2026-12-01 03:28:00 | models=OneClassSVM+LOF | fail_ratio=0.042 off_hours=0.042 pcs=2 max_fail_streak=1
+2026-12-01 11:31:08,860 [CRITICAL] user=METHUM at 2026-12-01 03:28:12 | models=IsolationForest+OneClassSVM+LOF | fail_ratio=0.179 off_hours=0.179 pcs=2 max_fail_streak=5

@@ -23,8 +23,12 @@ animate = st.session_state.get("animate", True)
 if not animate:
     st.markdown("<style>*, *::before, *::after {animation: none !important;}</style>", unsafe_allow_html=True)
 
+if not live_tab.gate():                    # login page first, dashboard after sign-in
+    st.stop()
+
 with st.spinner("Preparing data and models (first run only)..."):
     ensure_ready()
+live_tab.session_banner()
 
 
 plot = ui.plot

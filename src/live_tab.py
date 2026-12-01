@@ -43,6 +43,74 @@ def verdict(row):
                     f"this account ({models}).{why}")
 
 
+def sign_in(pipe, user, pw, place_name):
+    """Check credentials, write the logon event (step 3), let the models score it (step 4).
+    Returns (ok, last scored row of that user or None)."""
+    pc, lt = PLACES[place_name]
+    ok = auth_store.verify(user, pw)
+    auth_log.log_event(user, ok, pc.format(u=user.upper()), lt, source="web-login")
+    pipe.poll()
+    st.session_state["demo_user"] = user.upper()
+    if ok:
+        st.session_state["signed_in"] = user.upper()
+    mine = pipe.frame()
+    mine = mine[mine["user"] == user.upper()]
+    return ok, (mine.iloc[-1] if len(mine) else None)
+
+
+def gate():
+    """Login page shown before the dashboard. Returns True once the visitor is signed in or chose guest view."""
+    if st.session_state.get("signed_in") or st.session_state.get("guest"):
+        return True
+    pipe = get_pipeline()
+    st.markdown("<div style='height:2rem'></div>", unsafe_allow_html=True)
+    ui.section("Log Anomaly Detection", "Sign in to open the dashboard. Every sign-in attempt is written to the "
+                                        "logon log and checked by the three anomaly detectors.")
+    place = st.radio("Where are you signing in from?", list(PLACES), horizontal=True, key="gate_place")
+    t_in, t_up = st.tabs(["Sign in", "Sign up"])
+    with t_in:
+        with st.form("gate_in"):
+            u = st.text_input("Username", key="gate_user")
+            pw = st.text_input("Password", type="password", key="gate_pw")
+            if st.form_submit_button("Sign in"):
+                ok, _ = sign_in(pipe, u, pw, place)
+                if ok:
+                    st.rerun()
+                st.error("Wrong username or password.")
+    with t_up:
+        with st.form("gate_up"):
+            u2 = st.text_input("Choose a username", key="gate_su")
+            p2 = st.text_input("Choose a password", type="password", key="gate_sp")
+            if st.form_submit_button("Create account"):
+                ok, m = auth_store.create_user(u2, p2)
+                (st.success if ok else st.error)(m + (" Now use the Sign in tab." if ok else ""))
+    ui.callout("Demo only: do not use a real password. Accounts are stored on this server for the demo.", "note")
+    if st.button("Skip sign-in and view the dashboard"):
+        st.session_state["guest"] = True
+        st.rerun()
+    return False
+
+
+def session_banner():
+    """Top-of-dashboard strip: who is signed in and the model verdict for their account."""
+    user = st.session_state.get("signed_in")
+    a, b = st.columns([5, 1])
+    with a:
+        if user:
+            st.markdown(f"Signed in as **{user}**")
+            df = get_pipeline().frame()
+            df = df[df["user"] == user]
+            if len(df):
+                kind, text = verdict(df.iloc[-1])
+                ui.callout(text, "High" if kind == "warn" else "note", title="Behaviour check")
+        else:
+            st.caption("Guest view. Sign in to have your logins checked by the detectors.")
+    if b.button("Sign out" if user else "Sign in page", key="signout_top"):
+        st.session_state["signed_in"] = None
+        st.session_state["guest"] = False
+        st.rerun()
+
+
 # ====================================================================== sample login system
 def render_system():
     pipe = get_pipeline()
@@ -76,25 +144,19 @@ def render_system():
         (st.success if msg[0] else st.error)(msg[1])
 
     if go_in:
-        pc, lt = PLACES[place_name]
-        ok = auth_store.verify(in_user, in_pw)
-        auth_log.log_event(in_user, ok, pc.format(u=in_user.upper()), lt, source="web-login")   # 3. system log
-        pipe.poll()                                                                              # 4. models load + predict
-        st.session_state["signed_in"] = in_user.upper() if ok else st.session_state.get("signed_in")
-        st.session_state["demo_user"] = in_user.upper()
+        ok, last = sign_in(pipe, in_user, in_pw, place_name)
         (st.success if ok else st.error)(f"Signed in as {in_user.upper()}." if ok else "Wrong username or password.")
-        mine = pipe.frame()
-        mine = mine[mine["user"] == in_user.upper()]
-        if len(mine):
-            kind, text = verdict(mine.iloc[-1])
+        if last is not None:
+            kind, text = verdict(last)
             ui.callout(text, "High" if kind == "warn" else "note", title="Behaviour check (unsupervised models)")
 
     user = st.session_state.get("signed_in")
     if user:
         a, b = st.columns([4, 1])
         a.info(f"Session active: **{user}**")
-        if b.button("Sign out"):
+        if b.button("Sign out", key="signout_tab"):
             st.session_state["signed_in"] = None
+            st.session_state["guest"] = False
             st.rerun()
 
     ui.section("Demo controls", "Real users take days to build a history, so these buttons write demo traffic "
