@@ -37,8 +37,11 @@ class Detector:
         return {"user": user, "votes": len(flagged), "risk_level": LEVELS[len(flagged)],
                 "models": flagged, "features": feats.iloc[0].drop("user").to_dict()}
 
-    def process(self, ev):
-        """Add one event; return an alert dict when a user newly crosses the alert threshold."""
+    def process_scored(self, ev):
+        """Add one event. Returns (assessment_or_None, alert_or_None).
+
+        The assessment is the user's current score (None while the user has fewer than
+        MIN_EVENTS_FOR_SCORING events); the alert is set only when the user newly crosses the threshold."""
         with self.lock:
             user, ts = ev["user"], pd.Timestamp(ev["timestamp"])
             buf = self.buffers[user]
@@ -47,17 +50,21 @@ class Detector:
             self.buffers[user] = [e for e in buf if pd.Timestamp(e["timestamp"]) >= cutoff]
             res = self.assess(user)
             if res is None:
-                return None
+                return None, None
             if res["votes"] < ALERT_MIN_VOTES:
                 self.alerted.pop(user, None)          # recovered: allow a future alert
-                return None
+                return res, None
             if res["votes"] <= self.alerted.get(user, 0):
-                return None
+                return res, None
             self.alerted[user] = res["votes"]
             f = res["features"]
-            return {"time": str(ts), "user": user, "risk_level": res["risk_level"],
-                    "votes": res["votes"], "models": "+".join(res["models"]),
-                    "fail_ratio": round(f["fail_ratio"], 3),
-                    "off_hours_ratio": round(f["off_hours_ratio"], 3),
-                    "unique_pcs": int(f["unique_pcs"]),
-                    "max_fail_streak": int(f["max_fail_streak"])}
+            return res, {"time": str(ts), "user": user, "risk_level": res["risk_level"],
+                         "votes": res["votes"], "models": "+".join(res["models"]),
+                         "fail_ratio": round(f["fail_ratio"], 3),
+                         "off_hours_ratio": round(f["off_hours_ratio"], 3),
+                         "unique_pcs": int(f["unique_pcs"]),
+                         "max_fail_streak": int(f["max_fail_streak"])}
+
+    def process(self, ev):
+        """Add one event; return an alert dict when a user newly crosses the alert threshold."""
+        return self.process_scored(ev)[1]

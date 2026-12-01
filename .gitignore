@@ -5,3 +5,4 @@ __pycache__/
 Data/raw/*.csv
 Data/raw/*.log
 *.zip
+Data/live/

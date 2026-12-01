@@ -1,4 +1,5 @@
 """Central settings for the log anomaly detection project."""
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -6,6 +7,7 @@ RAW_DIR = ROOT / "Data" / "raw"
 PROC_DIR = ROOT / "Data" / "processed"
 MODELS_DIR = ROOT / "Models"
 RESULTS_DIR = ROOT / "Results"
+LIVE_DIR = ROOT / "Data" / "live"                # sample login system: users, logon log, scored events
 
 RAW_FILE = RAW_DIR / "logon_events.csv"          # history used for training
 LIVE_FILE = RAW_DIR / "live_events.csv"          # events replayed by the monitor
@@ -32,3 +34,5 @@ RANDOM_STATE = 42
 WINDOW_DAYS = 365                 # rolling window used by the real-time monitor
 MIN_EVENTS_FOR_SCORING = 20
 ALERT_MIN_VOTES = 2               # alert when >= 2 of 3 models flag a user
+
+LOCAL_TZ = os.environ.get("LOG_TZ", "Asia/Colombo")   # sample login system stamps events in this time zone

@@ -16,6 +16,18 @@ streamlit run dashboard.py         # dashboard at http://localhost:8501
 python -m pytest -q                # tests (pip install -r requirements-dev.txt)
 ```
 
+## Sample login system and live monitor
+
+The dashboard has two extra tabs that show the whole pipeline working in real time:
+
+1. **Sample login system** - sign up and sign in (SQLite users, salted PBKDF2 hashes).
+2. Every attempt is written to a logon log (`Data/live/auth_events.csv` and a Windows-style `Data/live/security.log`; 4624 = success, 4625 = failure).
+3. `src/live_pipeline.py` follows the log, feeds each new event to the three detectors (Isolation Forest, One-Class SVM, LOF) and writes a verdict per event (`Data/live/scored.csv`).
+4. **Live monitor** - auto-refreshing feed, per-account verdicts, detector votes over time and alerts.
+
+Demo buttons add 32 days of normal office behaviour for an account and simulate attacks (brute force, credential stuffing, off-hours remote login). Without the dashboard: `python -m src.live_pipeline --watch`.
+Event times use the `LOG_TZ` time zone (default `Asia/Colombo`).
+
 ## Objectives -> where they are met
 
 | # | Objective | Implementation | Evidence |
