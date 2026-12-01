@@ -10,7 +10,7 @@ from src import auth_log, auth_store, charts, demo_traffic, ui
 from src.auth_log import TEXT_LOG
 from src.live_pipeline import LIVE_ALERT_FILE, SCORED_FILE, LivePipeline
 
-RISK_BG = {"Low": "#1c2a44", "Medium": "#5a4310", "High": "#6b2418", "Critical": "#8a1034"}
+RISK_BG = {"Low": "#E8EEF6", "Medium": "#FFF1CC", "High": "#FDDCD6", "Critical": "#F8B9C7"}
 PLACES = {"My usual workstation": ("WS-{u}", 2), "A new, unknown device": ("UNKNOWN-HOST", 10),
           "Remote (VPN gateway)": ("VPN-GATEWAY", 10)}
 
@@ -25,7 +25,7 @@ def get_pipeline():
 def _style(df):
     def row(r):
         c = RISK_BG.get(r.get("risk_level", ""), "")
-        return [f"background-color: {c}" if c else ""] * len(r)
+        return [f"background-color: {c}; color: #1E293B" if c else ""] * len(r)
     return df.style.apply(row, axis=1)
 
 

@@ -19,9 +19,9 @@ from src.features import FEATURE_COLS
 st.set_page_config(page_title="Log Anomaly Detection", layout="wide")
 ui.inject_css()
 ui.reset_numbers()
-animate = st.session_state.get("animate", True)
+animate = st.session_state.get("animate", False)
 if not animate:
-    st.markdown("<style>*, *::before, *::after {animation: none !important;}</style>", unsafe_allow_html=True)
+    st.markdown("<style>*, *::before, *::after {animation: none !important;} .trace path {stroke-dashoffset: 0 !important;}</style>", unsafe_allow_html=True)
 
 if not live_tab.gate():                    # login page first, dashboard after sign-in
     st.stop()
@@ -113,8 +113,6 @@ if has_truth:
 with st.sidebar:
     st.markdown("### Log Anomaly Detection")
     st.caption("Unsupervised detection of anomalous logon behaviour in Windows and Linux authentication logs.")
-    st.toggle("Animations", value=True, key="animate")
-    st.toggle("Dark mode", value=True, key="dark_mode")
     st.caption("Developed by Methum Dulneth")
     st.divider()
     ui.status_block(MODELS_DIR, ALERT_FILE)

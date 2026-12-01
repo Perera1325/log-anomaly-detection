@@ -138,6 +138,72 @@ h1, h2, h3, h4, h5 {{font-family: {SERIF} !important; color: #E8ECF8; font-weigh
 </style>
 """
 
+
+ENTERPRISE_CSS = """<style>
+:root {--navy: #0B2545; --navy2: #13396B; --ink: #1E293B; --mute: #64748B; --line: #D5DCE6; --card: #FFFFFF;}
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {background: #EEF1F5 !important; color: var(--ink);}
+.stApp {border-top: 5px solid var(--navy);}
+.stApp::before, .stApp::after {display: none !important;}
+[data-testid="stHeader"] {background: transparent !important;}
+.block-container {max-width: 1440px; padding-top: 3.2rem !important;}
+html, body, [class*="st-"], .stMarkdown, p, label, button, input, textarea {font-family: "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;}
+h1, h2, h3, h4, h5, .sec, .titlebar .title {font-family: "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif !important; color: var(--navy) !important;
+  background: none !important; -webkit-text-fill-color: var(--navy) !important;}
+.titlebar .title * {background: none !important; -webkit-text-fill-color: var(--navy) !important; color: var(--navy) !important;}
+.titlebar .title {font-size: 1.85rem !important; font-weight: 700 !important;}
+.titlebar .byline {color: var(--mute) !important;}
+.abstract, .cap:not(text), .tcap {font-family: "Segoe UI", Inter, Arial, sans-serif !important; color: #334155 !important; font-size: .95rem !important;}
+.abstract {background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--navy); border-radius: 2px; padding: .9rem 1.1rem;}
+.cap:not(text), .tcap {color: var(--mute) !important; font-size: .85rem !important;}
+.lead {color: #475569 !important;}
+.rule {background: var(--navy) !important; height: 3px; animation: none !important;}
+.sec {font-size: 1.15rem !important; font-weight: 700 !important; letter-spacing: .1px;}
+.sec::after {background: linear-gradient(90deg, var(--navy) 0, var(--navy) 56px, var(--line) 56px) !important; height: 2px !important; animation: none !important;}
+
+/* sidebar: navy console panel */
+[data-testid="stSidebar"] {background: var(--navy) !important; border-right: none !important;}
+[data-testid="stSidebar"] *, [data-testid="stSidebar"] .meta, [data-testid="stSidebar"] .meta b {color: #DCE6F5 !important; -webkit-text-fill-color: #DCE6F5 !important;}
+[data-testid="stSidebar"] h3, [data-testid="stSidebar"] .meta b {color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important;}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] * {color: #A9BBD6 !important; -webkit-text-fill-color: #A9BBD6 !important;}
+[data-testid="stSidebar"] hr {border-color: rgba(255,255,255,.14) !important;}
+[data-testid="stSidebar"] .dot.ok {background: #34D399;}
+
+/* section navigation: flat white panel, navy selection */
+[role="tablist"] {background: var(--card) !important; border: 1px solid var(--line) !important; border-radius: 4px !important; backdrop-filter: none !important;
+  box-shadow: 0 1px 2px rgba(15,23,42,.05) !important;}
+[role="tablist"]::before {color: var(--mute) !important;}
+[role="tab"], [role="tab"] p {color: #334155 !important;}
+[role="tab"]::before {color: var(--mute) !important; opacity: .9 !important;}
+[role="tab"]:hover {color: var(--navy) !important; transform: none !important; background: #F1F5F9 !important;}
+[role="tab"][aria-selected="true"], [role="tab"][aria-selected="true"] p {color: #FFFFFF !important;}
+[role="tab"][aria-selected="true"]::before {color: #A9BBD6 !important;}
+[role="tab"][aria-selected="true"]::after {display: none !important;}
+[role="tablist"] > [role="tab"], .react-aria-SelectionIndicator, [data-baseweb="tab-highlight"] {border-radius: 3px !important;}
+.react-aria-SelectionIndicator, [data-baseweb="tab-highlight"] {background: var(--navy) !important; border: none !important; box-shadow: none !important; animation: none !important;}
+
+/* headline figures: white tiles */
+.figs {background: var(--card); border: 1px solid var(--line) !important; border-top: 3px solid var(--navy) !important; border-radius: 2px; margin-bottom: 1.2rem;
+  box-shadow: 0 1px 2px rgba(15,23,42,.05);}
+.figs .f {border-left: 1px solid #E2E8F0 !important; padding: .75rem 1rem !important;}
+.figs .f:first-child {padding-left: 1rem !important;}
+.figs .l {color: var(--mute) !important; font-weight: 600; letter-spacing: .08em;}
+.figs .v {font-family: "Segoe UI", Inter, Arial, sans-serif !important; color: var(--navy) !important; font-weight: 700; font-size: 1.7rem !important;}
+.figs .s {color: var(--mute) !important;}
+
+/* callouts, tables, charts, controls */
+.note {background: var(--card) !important; border: 1px solid var(--line); border-left: 4px solid var(--c, #475569); border-radius: 2px !important; color: var(--ink) !important;}
+.meta {color: #475569;}
+[data-testid="stPlotlyChart"], [data-testid="stDataFrame"] {background: var(--card); border: 1px solid var(--line); border-radius: 2px; padding: .4rem;}
+[data-testid="stPlotlyChart"] {box-shadow: 0 1px 2px rgba(15,23,42,.05);}
+.stButton > button, .stDownloadButton > button {border-radius: 2px !important; border: 1px solid var(--navy) !important; background: #FFFFFF !important; color: var(--navy) !important; font-weight: 600;}
+.stButton > button:hover, .stDownloadButton > button:hover {background: var(--navy) !important; color: #FFFFFF !important;}
+.stButton > button:hover *, .stDownloadButton > button:hover * {color: #FFFFFF !important;}
+[data-testid="stFormSubmitButton"] button {background: var(--navy) !important; color: #FFFFFF !important;}
+[data-testid="stFormSubmitButton"] button * {color: #FFFFFF !important;}
+[data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"] {border-radius: 2px !important;}
+[data-testid="stAlert"] {border-radius: 2px !important;}
+</style>"""
+
 LEVEL_COLOR = {"Low": "#7F8AA8", "Medium": "#FFB703", "High": "#FF6B6B", "Critical": "#FF2E63", "note": "#4CC9F0"}
 
 
@@ -166,7 +232,7 @@ iframe, [data-testid="stPlotlyChart"] {filter: invert(1) hue-rotate(180deg);}
 
 
 def is_dark() -> bool:
-    return bool(st.session_state.get("dark_mode", True))
+    return False            # single "enterprise" light theme (see ENTERPRISE_CSS)
 
 
 def _to_light(s: str) -> str:
@@ -186,9 +252,7 @@ def themed_fig(fig):
 
 
 def inject_css():
-    st.markdown(CSS, unsafe_allow_html=True)
-    if not is_dark():
-        st.markdown(LIGHT_CSS, unsafe_allow_html=True)
+    st.markdown(_to_light(CSS) + ENTERPRISE_CSS, unsafe_allow_html=True)
 
 
 def reset_numbers():
@@ -227,7 +291,7 @@ def _embed(doc: str, height: int):
 
 
 def animating() -> bool:
-    return bool(st.session_state.get("animate", True))
+    return bool(st.session_state.get("animate", False))
 
 
 def _plain(o):
