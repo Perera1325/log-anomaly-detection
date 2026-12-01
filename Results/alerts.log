@@ -711,3 +711,9 @@
 2026-12-01 10:23:47,409 [CRITICAL] user=METHUM at 2026-12-01 03:13:19 | models=IsolationForest+OneClassSVM+LOF | fail_ratio=0.179 off_hours=0.179 pcs=2 max_fail_streak=5
 2026-12-01 11:31:08,621 [HIGH] user=METHUM at 2026-12-01 03:28:00 | models=OneClassSVM+LOF | fail_ratio=0.042 off_hours=0.042 pcs=2 max_fail_streak=1
 2026-12-01 11:31:08,860 [CRITICAL] user=METHUM at 2026-12-01 03:28:12 | models=IsolationForest+OneClassSVM+LOF | fail_ratio=0.179 off_hours=0.179 pcs=2 max_fail_streak=5
+2026-12-01 12:45:50,668 [HIGH] user=METHUM at 2026-12-01 03:13:00 | models=OneClassSVM+LOF | fail_ratio=0.043 off_hours=0.043 pcs=2 max_fail_streak=1
+2026-12-01 12:45:50,916 [CRITICAL] user=METHUM at 2026-12-01 03:13:22 | models=IsolationForest+OneClassSVM+LOF | fail_ratio=0.214 off_hours=0.214 pcs=2 max_fail_streak=6
+2026-12-01 12:46:11,058 [HIGH] user=METHUM at 2026-12-01 03:35:00 | models=OneClassSVM+LOF | fail_ratio=0.043 off_hours=0.043 pcs=2 max_fail_streak=1
+2026-12-01 12:46:11,348 [CRITICAL] user=METHUM at 2026-12-01 03:35:22 | models=IsolationForest+OneClassSVM+LOF | fail_ratio=0.214 off_hours=0.214 pcs=2 max_fail_streak=6
+2026-12-01 12:46:52,137 [HIGH] user=METHUM at 2026-12-01 03:21:00 | models=OneClassSVM+LOF | fail_ratio=0.043 off_hours=0.043 pcs=2 max_fail_streak=1
+2026-12-01 12:46:52,390 [CRITICAL] user=METHUM at 2026-12-01 03:21:17 | models=IsolationForest+OneClassSVM+LOF | fail_ratio=0.214 off_hours=0.214 pcs=2 max_fail_streak=6

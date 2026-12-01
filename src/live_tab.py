@@ -160,20 +160,25 @@ def gate():
 
 
 def session_banner():
-    """Top-of-dashboard strip: who is signed in and the model verdict for their account."""
+    """Slim status bar under the top bar: who is signed in and the model verdict for their account."""
     user = st.session_state.get("signed_in")
-    a, b = st.columns([5, 1])
+    a, b = st.columns([8, 1.2], vertical_alignment="center")
     with a:
         if user:
-            st.markdown(f"Signed in as **{user}**")
             df = get_pipeline().frame()
             df = df[df["user"] == user]
+            color, text = "#0B2545", "No logon events scored yet."
             if len(df):
-                kind, text = verdict(df.iloc[-1])
-                ui.callout(text, "High" if kind == "warn" else "note", title="Behaviour check")
+                row = df.iloc[-1]
+                kind, text = verdict(row)
+                color = {"": "#64748B", "Low": "#2F6FB5", "Medium": "#E69F00", "High": "#D55E00",
+                         "Critical": "#B4002D"}.get(row["risk_level"] or "", "#64748B")
+            st.markdown(f"<div class='statusbar' style='--c:{color}'><b class='u'>Signed in as {ui.esc(user)}</b>"
+                        f"<span>{text}</span></div>", unsafe_allow_html=True)
         else:
-            st.caption("Guest view. Sign in to have your logins checked by the detectors.")
-    if b.button("Sign out" if user else "Sign in page", key="signout_top"):
+            st.markdown("<div class='statusbar' style='--c:#64748B'><b class='u'>Guest view</b>"
+                        "<span>Sign in to have your logins checked by the detectors.</span></div>", unsafe_allow_html=True)
+    if b.button("Sign out" if user else "Sign in page", key="signout_top", width="stretch"):
         st.session_state["signed_in"] = None
         st.session_state["guest"] = False
         st.rerun()

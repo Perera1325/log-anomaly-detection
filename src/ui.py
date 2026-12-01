@@ -147,6 +147,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 [data-testid="stHeader"] {background: transparent !important;}
 .block-container {max-width: 1440px; padding-top: 3.2rem !important;}
 html, body, [class*="st-"], .stMarkdown, p, label, button, input, textarea {font-family: "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;}
+[data-testid="stIconMaterial"], [class*="material-symbols"], [data-testid="stIconMaterial"] * {font-family: "Material Symbols Rounded", "Material Symbols Outlined" !important;}
 h1, h2, h3, h4, h5, .sec, .titlebar .title {font-family: "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif !important; color: var(--navy) !important;
   background: none !important; -webkit-text-fill-color: var(--navy) !important;}
 .titlebar .title * {background: none !important; -webkit-text-fill-color: var(--navy) !important; color: var(--navy) !important;}
@@ -202,6 +203,39 @@ h1, h2, h3, h4, h5, .sec, .titlebar .title {font-family: "Segoe UI", Inter, "Hel
 [data-testid="stFormSubmitButton"] button * {color: #FFFFFF !important;}
 [data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"] {border-radius: 2px !important;}
 [data-testid="stAlert"] {border-radius: 2px !important;}
+
+/* ---- console layout: navy top bar, horizontal underline navigation, compact header ---- */
+.topbar {margin: -3.2rem -2.2rem 1.1rem; padding: 0 2.2rem; height: 58px; background: var(--navy); display: flex; align-items: center;
+  justify-content: space-between; box-shadow: 0 2px 8px rgba(15,23,42,.18);}
+.topbar .brand {display: flex; align-items: center; gap: .7rem; color: #FFFFFF; font: 600 1.05rem "Segoe UI", Inter, Arial, sans-serif; letter-spacing: .2px;}
+.topbar .brand small {color: #8FA8CC; font-weight: 400; font-size: .78rem; margin-left: .5rem; padding-left: .8rem; border-left: 1px solid rgba(255,255,255,.22);}
+.topbar .right {color: #A9BBD6; font-size: .8rem;}
+.topbar .live {display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34D399; margin-right: .45rem; box-shadow: 0 0 0 3px rgba(52,211,153,.2);}
+.statusbar {display: flex; gap: .8rem; align-items: baseline; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--c, #475569);
+  border-radius: 2px; padding: .55rem .9rem; font-size: .9rem; color: var(--ink); line-height: 1.45;}
+.statusbar b.u {color: var(--navy); white-space: nowrap;}
+@media (min-width: 900px) {
+  div[data-orientation="horizontal"]:has(> [role="tablist"]) {display: block !important;}
+  div[data-orientation="horizontal"]:has(> [role="tablist"]) > [role="tablist"] {position: sticky !important; top: 0; z-index: 20; flex-direction: row !important;
+    width: 100% !important; padding: 0 !important; background: #EEF1F5 !important; border: none !important; border-bottom: 1px solid var(--line) !important;
+    border-radius: 0 !important; box-shadow: none !important; gap: 0 !important; overflow-x: auto !important; margin-bottom: 1.2rem;}
+  [role="tablist"]::before {display: none !important;}
+  [role="tablist"] > [role="tab"] {width: auto !important; justify-content: center !important; padding: .8rem 1.15rem !important; border-radius: 0 !important;
+    background: transparent !important;}
+  [role="tab"]::before {display: none !important;}
+  [role="tab"], [role="tab"] p {color: #475569 !important; font-weight: 500;}
+  [role="tab"]:hover {background: #E6EBF2 !important; color: var(--navy) !important;}
+  [role="tab"][aria-selected="true"], [role="tab"][aria-selected="true"] p {color: var(--navy) !important; font-weight: 700;}
+  [role="tablist"] > [role="tab"] .react-aria-SelectionIndicator, .react-aria-SelectionIndicator {inset: auto 0 0 0 !important; height: 3px !important;
+    background: var(--navy) !important; border-radius: 0 !important;}
+  div[data-orientation="horizontal"]:has(> [role="tablist"]) > [role="tabpanel"], div[data-orientation="horizontal"]:has(> [role="tablist"]) > div:not([role="tablist"]) {grid-column: auto !important;}
+}
+.titlebar {padding-bottom: .2rem;}
+.titlebar .title {font-size: 1.35rem !important;}
+.titlebar .byline {font-size: .9rem !important; margin-top: .2rem !important;}
+.titlebar > svg {flex: 0 0 240px; width: 240px; height: 70px;}
+.rule {height: 1px !important; background: var(--line) !important; margin-bottom: .8rem;}
+.abstract {background: transparent !important; border: none !important; padding: 0 !important; color: #475569 !important; font-size: .9rem !important;}
 </style>"""
 
 LEVEL_COLOR = {"Low": "#7F8AA8", "Medium": "#FFB703", "High": "#FF6B6B", "Critical": "#FF2E63", "note": "#4CC9F0"}
@@ -253,6 +287,14 @@ def themed_fig(fig):
 
 def inject_css():
     st.markdown(_to_light(CSS) + ENTERPRISE_CSS, unsafe_allow_html=True)
+
+
+def topbar():
+    st.markdown("<div class='topbar'><div class='brand'><svg width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='#FFFFFF' "
+                "stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.5 4 5.8v5.6c0 4.8 3.3 8.6 8 10.1 4.7-1.5 8-5.3 "
+                "8-10.1V5.8z'/><path d='m8.6 12.2 2.4 2.4 4.6-4.8'/></svg>Log Anomaly Detection<small>Logon behaviour monitoring</small></div>"
+                "<div class='right'><span class='live'></span>Models active &nbsp;|&nbsp; Developed by Methum Dulneth</div></div>",
+                unsafe_allow_html=True)
 
 
 def reset_numbers():

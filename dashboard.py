@@ -16,7 +16,7 @@ from config import (ALERT_FILE, ALERT_MIN_VOTES, CLEAN_FILE, COMPARISON_FILE, CO
 from src import attack_tab, charts, insights_tab, live_tab, stats, ui
 from src.features import FEATURE_COLS
 
-st.set_page_config(page_title="Log Anomaly Detection", layout="wide")
+st.set_page_config(page_title="Log Anomaly Detection", layout="wide", initial_sidebar_state="collapsed")
 ui.inject_css()
 ui.reset_numbers()
 animate = st.session_state.get("animate", False)
@@ -28,6 +28,7 @@ if not live_tab.gate():                    # login page first, dashboard after s
 
 with st.spinner("Preparing data and models (first run only)..."):
     ensure_ready()
+ui.topbar()
 live_tab.session_banner()
 
 
