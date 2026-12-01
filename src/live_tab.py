@@ -95,6 +95,12 @@ html, body, .stApp {background: #EEF1F5 !important; color-scheme: light;}
 .st-key-gate_skip button {border-radius: 2px !important; background: transparent !important; border: 1px solid #94A3B8 !important;}
 .st-key-gate_skip button * {color: #334155 !important;}
 .st-key-gate_card [data-baseweb="input"] *, .st-key-gate_card [data-baseweb="select"] * {background-color: #FFFFFF !important;}
+.st-key-gate_card [data-testid="stAlert"], .st-key-gate_card [data-testid="stAlertContainer"] {background-color: #FDECEA !important;
+  border: 1px solid #F1B5AE !important; border-left: 4px solid #B42318 !important; border-radius: 2px !important;}
+.st-key-gate_card [data-testid="stAlert"] *, .st-key-gate_card [data-testid="stAlertContainer"] * {color: #7A1C14 !important; background: transparent !important; font-weight: 500;}
+.st-key-gate_card [data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]), .st-key-gate_card [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {
+  background-color: #E8F5EC !important; border-color: #A7D7B4 !important; border-left-color: #1E7B3A !important;}
+.st-key-gate_card [data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) *, .st-key-gate_card [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) * {color: #14532D !important;}
 .st-key-gate_card [data-testid="stSelectbox"] *, .st-key-gate_card [data-testid="stTextInputRootElement"], .st-key-gate_card [data-testid="stTextInputRootElement"] * {background-color: #FFFFFF !important;}
 .st-key-gate_card [data-testid="stTextInputRootElement"], .st-key-gate_card [data-testid="stSelectbox"] [data-baseweb="select"] {border: 1px solid #94A3B8 !important; border-radius: 2px !important; box-shadow: none !important;}
 .st-key-gate_card [data-testid="stTextInputRootElement"] input, .st-key-gate_card [data-testid="stSelectbox"] [data-baseweb="select"] > div {border: none !important;}
