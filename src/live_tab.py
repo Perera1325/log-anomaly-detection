@@ -60,30 +60,57 @@ def sign_in(pipe, user, pw, place_name):
 
 GATE_CSS = """
 <style>
-.stApp {background: #060A16 !important;}
-.stApp::before {background:
-    linear-gradient(rgba(76,201,240,.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(76,201,240,.07) 1px, transparent 1px) !important;
-  background-size: 48px 48px !important; inset: 0 !important; animation: none !important;
-  mask-image: radial-gradient(ellipse at 50% 40%, #000 25%, transparent 75%);}
-.stApp::after {content: ""; position: fixed; z-index: 0; pointer-events: none; width: 220px; height: 220px; right: 9%; top: 14%;
-  border: 1px solid rgba(199,125,255,.45); background: rgba(199,125,255,.06); transform: rotate(12deg);
-  box-shadow: -1050px 460px 0 -60px rgba(76,201,240,.08);}
-[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 4px !important; border: 1px solid rgba(76,201,240,.45) !important;
-  background: rgba(10,16,34,.88) !important; padding: 1.1rem 1.3rem 1rem !important;
-  box-shadow: 0 0 0 6px rgba(76,201,240,.05), 0 24px 70px rgba(0,0,0,.55);}
-.gate-logo {width: 46px; height: 46px; border: 2px solid #4CC9F0; display: grid; place-items: center; margin: 0 auto .8rem;
-  color: #4CC9F0; font: 700 1.3rem Georgia, serif; box-shadow: 0 0 22px rgba(76,201,240,.35), inset 0 0 14px rgba(76,201,240,.15);}
-.gate-title {text-align: center; font: 700 1.75rem Georgia, "Times New Roman", serif !important; color: #E8ECF8; margin: 0 0 .35rem !important;}
-.gate-sub {text-align: center; color: #8F9BBB; font-size: .85rem !important; line-height: 1.4; margin: 0 0 1rem !important;}
-[data-testid="stVerticalBlockBorderWrapper"] input {border-radius: 2px !important;}
-[data-testid="stVerticalBlockBorderWrapper"] button[kind="secondaryFormSubmit"], [data-testid="stFormSubmitButton"] {width: 100%;}
-[data-testid="stFormSubmitButton"] button {
-  width: 100% !important; border-radius: 2px !important; background: #4CC9F0 !important; color: #06101F !important; font-weight: 700;
-  border: none !important; padding: .55rem 0 !important;}
-.gate-note {text-align: center; color: #66739A; font-size: .78rem; margin-top: .8rem;}
+html, body, .stApp {background: #EEF1F5 !important; color-scheme: light;}
+.stApp::before, .stApp::after {display: none !important;}
+[data-testid="stHeader"] {background: transparent !important;}
+[data-testid="stHeader"] * {color: #475569 !important;}
+.stApp {border-top: 5px solid #0B2545;}
+.st-key-gate_card {border-radius: 4px !important; border: 1px solid #CBD5E1 !important;
+  background: #FFFFFF !important; padding: 0 1.7rem 1.2rem !important; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 12px 32px rgba(15,23,42,.10);}
+.st-key-gate_card label, .st-key-gate_card p,
+.st-key-gate_card span, .st-key-gate_card [data-testid="stMarkdownContainer"] * {
+  color: #1E293B !important;}
+.gate-head {background: #0B2545; margin: 0 -1.7rem 1.3rem; padding: 1.3rem 1.7rem 1.2rem; display: flex; gap: .9rem; align-items: center;}
+.gate-head svg {flex: none;}
+.gate-head .t {color: #FFFFFF !important; font: 600 1.15rem "Segoe UI", Arial, sans-serif !important; margin: 0 !important; letter-spacing: .2px;}
+.gate-head .s {color: #A9BBD6 !important; font: 400 .8rem "Segoe UI", Arial, sans-serif !important; margin: .15rem 0 0 !important;}
+.st-key-gate_card input {background: #FFFFFF !important; color: #0F172A !important;
+  border: 1px solid #94A3B8 !important; border-radius: 2px !important; -webkit-text-fill-color: #0F172A !important;}
+.st-key-gate_card [data-baseweb="input"], .st-key-gate_card [data-baseweb="base-input"] {
+  background: #FFFFFF !important; border-radius: 2px !important;}
+.st-key-gate_card [data-baseweb="select"] > div {background: #FFFFFF !important; border: 1px solid #94A3B8 !important;
+  border-radius: 2px !important;}
+.st-key-gate_card [data-baseweb="select"] * {color: #0F172A !important;}
+.st-key-gate_card svg {fill: #475569;}
+[data-baseweb="popover"] li, [data-baseweb="popover"] ul {background: #FFFFFF !important; color: #0F172A !important;}
+[data-baseweb="popover"] li * {color: #0F172A !important;}
+[data-testid="stFormSubmitButton"] {width: 100%;}
+[data-testid="stFormSubmitButton"] button {width: 100% !important; border-radius: 2px !important; background: #0B2545 !important;
+  border: 1px solid #0B2545 !important; padding: .55rem 0 !important;}
+.st-key-gate_card [data-testid="stFormSubmitButton"] button, .st-key-gate_card [data-testid="stFormSubmitButton"] button * {color: #FFFFFF !important; font-weight: 600;}
+[data-testid="stFormSubmitButton"] button:hover {background: #13396B !important;}
+[data-testid="stForm"] {border: none !important; padding: 0 !important;}
+.gate-note {color: #64748B !important; font-size: .76rem !important; line-height: 1.45; margin: .9rem 0 0 !important; border-top: 1px solid #E2E8F0; padding-top: .8rem;}
+.st-key-gate_skip button {border-radius: 2px !important; background: transparent !important; border: 1px solid #94A3B8 !important;}
+.st-key-gate_skip button * {color: #334155 !important;}
+.st-key-gate_card [data-baseweb="input"] *, .st-key-gate_card [data-baseweb="select"] * {background-color: #FFFFFF !important;}
+.st-key-gate_card [data-testid="stSelectbox"] *, .st-key-gate_card [data-testid="stTextInputRootElement"], .st-key-gate_card [data-testid="stTextInputRootElement"] * {background-color: #FFFFFF !important;}
+.st-key-gate_card [data-testid="stTextInputRootElement"], .st-key-gate_card [data-testid="stSelectbox"] [data-baseweb="select"] {border: 1px solid #94A3B8 !important; border-radius: 2px !important; box-shadow: none !important;}
+.st-key-gate_card [data-testid="stTextInputRootElement"] input, .st-key-gate_card [data-testid="stSelectbox"] [data-baseweb="select"] > div {border: none !important;}
+.st-key-gate_card [data-testid="stRadioOption"] > div > div:first-child {background-color: #FFFFFF !important; border: 2px solid #64748B !important;}
+.st-key-gate_card [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child {background-color: #0B2545 !important; border-color: #0B2545 !important;}
+.st-key-gate_card [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child > div {background-color: #FFFFFF !important;}
+.st-key-gate_card [data-testid="stTextInputRootElement"] svg, .st-key-gate_card [data-testid="stSelectbox"] svg {fill: #475569 !important; color: #475569 !important;}
+.st-key-gate_card [data-baseweb="radio"] > div:first-child {background-color: #FFFFFF !important; border: 2px solid #64748B !important;}
+.st-key-gate_card [data-baseweb="radio"]:has(input:checked) > div:first-child {background-color: #0B2545 !important; border-color: #0B2545 !important;}
+.st-key-gate_card [data-baseweb="radio"]:has(input:checked) > div:first-child > div {background-color: #FFFFFF !important;}
 </style>
 """
+
+SHIELD = ("<svg width='38' height='38' viewBox='0 0 24 24' fill='none' stroke='#FFFFFF' stroke-width='1.6' "
+          "stroke-linecap='round' stroke-linejoin='round'><path d='M12 2.5 4 5.8v5.6c0 4.8 3.3 8.6 8 10.1 4.7-1.5 8-5.3 8-10.1V5.8z'/>"
+          "<path d='m8.6 12.2 2.4 2.4 4.6-4.8'/></svg>")
 
 
 def gate():
@@ -92,13 +119,12 @@ def gate():
         return True
     pipe = get_pipeline()
     st.markdown(GATE_CSS, unsafe_allow_html=True)
-    st.markdown("<div style='height:3vh'></div>", unsafe_allow_html=True)
-    _, mid, _ = st.columns([1, 1.3, 1])
+    st.markdown("<div style='height:4vh'></div>", unsafe_allow_html=True)
+    _, mid, _ = st.columns([1, 1.15, 1])
     with mid:
-        with st.container(border=True):
-            st.markdown("<div class='gate-logo'>&#9635;</div><p class='gate-title'>Log Anomaly Detection</p>"
-                        "<p class='gate-sub'>Every sign-in is logged and checked by three unsupervised detectors.</p>",
-                        unsafe_allow_html=True)
+        with st.container(border=True, key="gate_card"):
+            st.markdown(f"<div class='gate-head'>{SHIELD}<div><p class='t'>Log Anomaly Detection</p>"
+                        "<p class='s'>Account sign-in and behaviour monitoring</p></div></div>", unsafe_allow_html=True)
             mode = st.radio("Mode", ["Sign in", "Sign up"], horizontal=True, label_visibility="collapsed",
                             key="gate_mode")
             if mode == "Sign in":
@@ -118,7 +144,9 @@ def gate():
                     if st.form_submit_button("Create account", width="stretch"):
                         ok, m = auth_store.create_user(u2, p2)
                         (st.success if ok else st.error)(m + (" Switch to Sign in." if ok else ""))
-            st.markdown("<p class='gate-note'>Demo only: do not use a real password.</p>", unsafe_allow_html=True)
+            st.markdown("<p class='gate-note'>Sign-in activity (time, device, result) is recorded in the logon log and "
+                        "analysed by three unsupervised models. Demo system: do not use a real password.</p>",
+                        unsafe_allow_html=True)
         if st.button("Continue as guest (no sign-in)", key="gate_skip", width="stretch"):
             st.session_state["guest"] = True
             st.rerun()
