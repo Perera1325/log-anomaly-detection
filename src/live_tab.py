@@ -58,36 +58,70 @@ def sign_in(pipe, user, pw, place_name):
     return ok, (mine.iloc[-1] if len(mine) else None)
 
 
+GATE_CSS = """
+<style>
+.stApp {background: #060A16 !important;}
+.stApp::before {background:
+    linear-gradient(rgba(76,201,240,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(76,201,240,.07) 1px, transparent 1px) !important;
+  background-size: 48px 48px !important; inset: 0 !important; animation: none !important;
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 25%, transparent 75%);}
+.stApp::after {content: ""; position: fixed; z-index: 0; pointer-events: none; width: 220px; height: 220px; right: 9%; top: 14%;
+  border: 1px solid rgba(199,125,255,.45); background: rgba(199,125,255,.06); transform: rotate(12deg);
+  box-shadow: -1050px 460px 0 -60px rgba(76,201,240,.08);}
+[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 4px !important; border: 1px solid rgba(76,201,240,.45) !important;
+  background: rgba(10,16,34,.88) !important; padding: 1.1rem 1.3rem 1rem !important;
+  box-shadow: 0 0 0 6px rgba(76,201,240,.05), 0 24px 70px rgba(0,0,0,.55);}
+.gate-logo {width: 46px; height: 46px; border: 2px solid #4CC9F0; display: grid; place-items: center; margin: 0 auto .8rem;
+  color: #4CC9F0; font: 700 1.3rem Georgia, serif; box-shadow: 0 0 22px rgba(76,201,240,.35), inset 0 0 14px rgba(76,201,240,.15);}
+.gate-title {text-align: center; font: 700 1.75rem Georgia, "Times New Roman", serif !important; color: #E8ECF8; margin: 0 0 .35rem !important;}
+.gate-sub {text-align: center; color: #8F9BBB; font-size: .85rem !important; line-height: 1.4; margin: 0 0 1rem !important;}
+[data-testid="stVerticalBlockBorderWrapper"] input {border-radius: 2px !important;}
+[data-testid="stVerticalBlockBorderWrapper"] button[kind="secondaryFormSubmit"], [data-testid="stFormSubmitButton"] {width: 100%;}
+[data-testid="stFormSubmitButton"] button {
+  width: 100% !important; border-radius: 2px !important; background: #4CC9F0 !important; color: #06101F !important; font-weight: 700;
+  border: none !important; padding: .55rem 0 !important;}
+.gate-note {text-align: center; color: #66739A; font-size: .78rem; margin-top: .8rem;}
+</style>
+"""
+
+
 def gate():
     """Login page shown before the dashboard. Returns True once the visitor is signed in or chose guest view."""
     if st.session_state.get("signed_in") or st.session_state.get("guest"):
         return True
     pipe = get_pipeline()
-    st.markdown("<div style='height:2rem'></div>", unsafe_allow_html=True)
-    ui.section("Log Anomaly Detection", "Sign in to open the dashboard. Every sign-in attempt is written to the "
-                                        "logon log and checked by the three anomaly detectors.")
-    place = st.radio("Where are you signing in from?", list(PLACES), horizontal=True, key="gate_place")
-    t_in, t_up = st.tabs(["Sign in", "Sign up"])
-    with t_in:
-        with st.form("gate_in"):
-            u = st.text_input("Username", key="gate_user")
-            pw = st.text_input("Password", type="password", key="gate_pw")
-            if st.form_submit_button("Sign in"):
-                ok, _ = sign_in(pipe, u, pw, place)
-                if ok:
-                    st.rerun()
-                st.error("Wrong username or password.")
-    with t_up:
-        with st.form("gate_up"):
-            u2 = st.text_input("Choose a username", key="gate_su")
-            p2 = st.text_input("Choose a password", type="password", key="gate_sp")
-            if st.form_submit_button("Create account"):
-                ok, m = auth_store.create_user(u2, p2)
-                (st.success if ok else st.error)(m + (" Now use the Sign in tab." if ok else ""))
-    ui.callout("Demo only: do not use a real password. Accounts are stored on this server for the demo.", "note")
-    if st.button("Skip sign-in and view the dashboard"):
-        st.session_state["guest"] = True
-        st.rerun()
+    st.markdown(GATE_CSS, unsafe_allow_html=True)
+    st.markdown("<div style='height:3vh'></div>", unsafe_allow_html=True)
+    _, mid, _ = st.columns([1, 1.3, 1])
+    with mid:
+        with st.container(border=True):
+            st.markdown("<div class='gate-logo'>&#9635;</div><p class='gate-title'>Log Anomaly Detection</p>"
+                        "<p class='gate-sub'>Every sign-in is logged and checked by three unsupervised detectors.</p>",
+                        unsafe_allow_html=True)
+            mode = st.radio("Mode", ["Sign in", "Sign up"], horizontal=True, label_visibility="collapsed",
+                            key="gate_mode")
+            if mode == "Sign in":
+                place = st.selectbox("Signing in from", list(PLACES), key="gate_place")
+                with st.form("gate_in", border=False):
+                    u = st.text_input("Username", key="gate_user")
+                    pw = st.text_input("Password", type="password", key="gate_pw")
+                    if st.form_submit_button("Sign in", width="stretch"):
+                        ok, _row = sign_in(pipe, u, pw, place)
+                        if ok:
+                            st.rerun()
+                        st.error("Wrong username or password.")
+            else:
+                with st.form("gate_up", border=False):
+                    u2 = st.text_input("Choose a username", key="gate_su")
+                    p2 = st.text_input("Choose a password", type="password", key="gate_sp")
+                    if st.form_submit_button("Create account", width="stretch"):
+                        ok, m = auth_store.create_user(u2, p2)
+                        (st.success if ok else st.error)(m + (" Switch to Sign in." if ok else ""))
+            st.markdown("<p class='gate-note'>Demo only: do not use a real password.</p>", unsafe_allow_html=True)
+        if st.button("Continue as guest (no sign-in)", key="gate_skip", width="stretch"):
+            st.session_state["guest"] = True
+            st.rerun()
     return False
 
 
@@ -130,7 +164,7 @@ def render_system():
             st.markdown("**1. Sign up**")
             su_user = st.text_input("Username", key="su_user")
             su_pw = st.text_input("Password", type="password", key="su_pw")
-            if st.form_submit_button("Create account"):
+            if st.form_submit_button("Create account", width="stretch"):
                 msg = auth_store.create_user(su_user, su_pw)
                 if msg[0]:                       # pre-fill the other boxes (they are created further down)
                     st.session_state["in_user"] = st.session_state["demo_user"] = su_user.upper()
@@ -139,7 +173,7 @@ def render_system():
             st.markdown("**2. Sign in**")
             in_user = st.text_input("Username", key="in_user")
             in_pw = st.text_input("Password", type="password", key="in_pw")
-            go_in = st.form_submit_button("Sign in")
+            go_in = st.form_submit_button("Sign in", width="stretch")
     if msg:
         (st.success if msg[0] else st.error)(msg[1])
 
