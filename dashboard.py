@@ -137,20 +137,19 @@ hours = clean["timestamp"].dt.hour
 fail = (clean["event_id"] == 4625)
 bad_h = [int(((hours == h) & fail).sum()) for h in range(24)]
 ok_h = [int(((hours == h) & ~fail).sum()) for h in range(24)]
-ui.hero("Unsupervised Detection of Anomalous Logon Behaviour",
-        "A three-detector ensemble with model-agreement risk scoring, real-time alerting and per-account explanations",
+ui.hero("Logon Behaviour Monitor",
+        "Real-time sign-in monitoring with three unsupervised models and explainable risk scores",
         ok_h, bad_h)
 st.markdown(
-    f"<p class='abstract'><span class='h'>Summary.</span>This page reports an unsupervised analysis of "
-    f"{len(clean):,} cleaned logon events (Windows Event IDs 4624 and 4625) from {len(risk):,} accounts. Each "
-    f"account is described by {len(FEATURE_COLS)} behavioural features and scored independently by an Isolation "
-    f"Forest, a One-Class SVM and a Local Outlier Factor model. {n2} accounts are flagged by at least two "
-    f"detectors; {'none is' if n3 == 0 else f'{n3} are'} flagged by all three.{summary_sentence}</p>",
+    f"<p class='abstract'><span class='h'>Overview.</span>{len(clean):,} logon events (Windows 4624 and 4625) from "
+    f"{len(risk):,} accounts, each profiled with {len(FEATURE_COLS)} behavioural features and scored by an Isolation "
+    f"Forest, a One-Class SVM and a Local Outlier Factor model. {n2} accounts are flagged by two or more detectors; "
+    f"{'none is' if n3 == 0 else f'{n3} are'} flagged by all three.{summary_sentence}</p>",
     unsafe_allow_html=True)
 
 (tab_over, tab_sys, tab_live, tab_eval, tab_users, tab_alerts, tab_attack, tab_insights, tab_method) = st.tabs(
-    ["Overview", "Sample login system", "Live monitor", "Evaluation", "Account analysis", "Alerts",
-     "Attack scenarios", "Research insights", "Methodology"])
+    ["Overview", "Sign-in demo", "Live monitor", "Model performance", "Accounts", "Alerts",
+     "Attack simulator", "Insights", "About"])
 
 # ------------------------------------------------- sample login system + live monitor
 with tab_sys:
@@ -166,49 +165,40 @@ with tab_insights:
 with tab_over:
     n_alerts = len(load_csv(ALERT_FILE, mtime(ALERT_FILE))) if ALERT_FILE.exists() else 0
     ui.key_figures([
-        ("Log records", f"{len(clean):,}", "after cleaning"),
-        ("Accounts", f"{len(risk):,}", f"{len(FEATURE_COLS)} features each"),
-        ("Flagged, 1 or more", int((risk['anomaly_votes'] >= 1).sum()), "at least one detector"),
-        ("Flagged, 2 or more", n2, "alert threshold"),
-        ("Alerts raised", n_alerts, "real-time monitor")])
+        ("Logon events", f"{len(clean):,}", "cleaned and validated"),
+        ("Accounts profiled", f"{len(risk):,}", f"{len(FEATURE_COLS)} behavioural features"),
+        ("Watchlist", int((risk['anomaly_votes'] >= 1).sum()), "flagged by 1+ detectors"),
+        ("Alert-grade", n2, "flagged by 2+ detectors"),
+        ("Alerts raised", n_alerts, "by the live monitor")])
 
-    ui.section("1.1  Risk distribution and behavioural structure")
+    ui.section("Risk landscape")
     a, b = st.columns([2, 3])
     with a:
         plot(charts.risk_donut(risk))
-        ui.figure_caption("risk", "Accounts by risk level. Low, Medium, High and Critical correspond to 0, 1, 2 and 3 "
-                                  "detectors flagging the account.")
+        ui.figure_caption("risk", "Accounts by risk level. Risk equals the number of detectors (0 to 3) that flag the account.")
     with b:
         plot(charts.user_map(feats, risk, FEATURE_COLS))
-        ui.figure_caption("map", "Two-dimensional principal component projection of the standardised behavioural "
-                                 "features. Each marker is an account; marker shape and colour give the risk level. "
-                                 "Distance reflects dissimilarity of behaviour.")
+        ui.figure_caption("map", "Behaviour map (PCA). Each marker is an account; the further apart, the more different the behaviour.")
 
-    ui.section("1.2  Three-dimensional behavioural space",
-               "The same projection with a third principal component. The scene fans out from the centre when it "
-               "scrolls into view, then rotates slowly; it pauses while the pointer is over it.")
+    ui.section("Behaviour map in 3D", "Drag to rotate. Accounts far from the main cloud behave differently from most others.")
     ui.plot3d(charts.user_map_3d(feats, risk, FEATURE_COLS))
-    ui.figure_caption("map3d", "Three-dimensional principal component projection of the standardised behavioural "
-                               "features. Marker shape and colour give the risk level; accounts far from the main "
-                               "cloud behave differently from most others.")
+    ui.figure_caption("map3d", "Same map with a third component. Shape and colour show the risk level.")
 
-    ui.section("1.3  Temporal structure of logon activity")
+    ui.section("When people sign in")
     a, b = st.columns([3, 2])
     with a:
         plot(charts.activity_heatmap(clean))
-        ui.figure_caption("heat", "Number of logon events by weekday and hour of day, all accounts pooled.")
+        ui.figure_caption("heat", "Logon volume by weekday and hour, all accounts combined.")
     with b:
         plot(charts.hourly_profile(clean))
-        ui.figure_caption("hourly", "Successful and failed logons by hour of day. Off-hours are defined as "
-                                    f"before {OFF_HOURS[0]:02d}:00 or from {OFF_HOURS[1]:02d}:00.")
+        ui.figure_caption("hourly", f"Successful and failed logons by hour. Off-hours are before {OFF_HOURS[0]:02d}:00 and from {OFF_HOURS[1]:02d}:00.")
 
 # -------------------------------------------------------------- evaluation
 with tab_eval:
     cons_path = RESULTS_DIR / "consistency_summary.csv"
     cons = load_csv(cons_path, mtime(cons_path), index_col=0)["value"] if cons_path.exists() else pd.Series(dtype=float)
     if not has_truth:
-        ui.callout("No reference labels were found, so precision, recall and F1 are not reported. Detector "
-                   "agreement is shown below.", title="Note.")
+        ui.callout("No reference labels found, so precision, recall and F1 are not shown. Detector agreement is below.", title="Note.")
     else:
         best = summary.loc[summary["F1"].idxmax()]
         ui.key_figures([
@@ -217,50 +207,45 @@ with tab_eval:
             ("Best recall", f"{summary['Recall'].max():.3f}", summary.loc[summary['Recall'].idxmax(), "Model"]),
             ("Mean pairwise kappa", f"{cons['mean_pairwise_kappa']:.3f}" if len(cons) else "n/a",
              "agreement between detectors")])
-        ui.section("2.1  Detection performance",
-                   "Reference labels (Data/raw/ground_truth.csv) are used only to score the detectors, never to "
-                   "train them. Threshold-based metrics use the "
-                   f"{CONTAMINATION:.0%} flagging rate; AUC and average precision are threshold-free.")
+        ui.section("Detection quality",
+                   "Labels are used only to grade the detectors, never to train them. Precision, recall and F1 use a "
+                   f"{CONTAMINATION:.0%} flagging rate; AUC and average precision do not depend on a threshold.")
         table = summary[["Model", "Precision", "Recall", "F1", "TP", "FP", "FN", "TN"]].copy()
         table["ROC AUC"] = [f"{roc_auc_score(truth, -results[MODELS[m]]):.3f}" if m in MODELS else "n/a"
                             for m in table["Model"]]
         table["Avg. precision"] = [f"{average_precision_score(truth, -results[MODELS[m]]):.3f}" if m in MODELS
                                    else "n/a" for m in table["Model"]]
-        ui.table_caption("perf", "Detection performance of each detector and of the two-vote ensemble. "
-                                 "TP, FP, FN and TN are counts of accounts.")
+        ui.table_caption("perf", "Results per detector and for the two-vote ensemble. TP, FP, FN, TN are account counts.")
         st.dataframe(table, hide_index=True, width="stretch", column_config={
             c: st.column_config.NumberColumn(format="%.3f") for c in ["Precision", "Recall", "F1"]})
         a, b = st.columns([2, 3])
         with a:
             plot(charts.metrics_bars(summary))
-            ui.figure_caption("bars", "Precision, recall and F1 at the flagging threshold.")
+            ui.figure_caption("bars", "Precision, recall and F1 at the flagging rate.")
         with b:
             plot(charts.confusion_grid(summary))
-            ui.figure_caption("cm", "Confusion matrices (counts of accounts); shading shows the share of each "
-                                    "actual class.")
-        ui.section("2.2  Ranking quality")
+            ui.figure_caption("cm", "Confusion matrices; shading shows the share of each true class.")
+        ui.section("Ranking quality")
         plot(charts.roc_pr(results, truth))
-        ui.figure_caption("rocpr", "Ranking quality of the raw anomaly scores, independent of the flagging "
-                                   "threshold. Dash-dot lines mark chance performance.")
+        ui.figure_caption("rocpr", "How well raw anomaly scores rank insiders above normal users. Dashed lines mark chance.")
 
         n_pos = int(truth.sum())
-        ui.section("2.3  Uncertainty of the estimates",
-                   f"Only {n_pos} of {len(truth)} accounts are labelled insiders, so every estimate is uncertain. "
-                   "Intervals are 95% percentile-bootstrap intervals from 400 resamples of accounts.")
+        ui.section("How certain are these numbers?",
+                   f"Only {n_pos} of {len(truth)} accounts are labelled insiders, so every estimate carries uncertainty. "
+                   "Ranges are 95% bootstrap intervals (400 resamples).")
         ci = cached_ci(results, truth.to_numpy())
         wide = ci.assign(v=lambda d: d.apply(lambda r: f"{r.Estimate:.3f}  [{r.Lower:.3f}, {r.Upper:.3f}]", axis=1)) \
             .pivot(index="Model", columns="Metric", values="v").reindex(
                 ["IsolationForest", "OneClassSVM", "LOF", "Ensemble (>=2 votes)"]).fillna("n/a").reset_index()
-        ui.table_caption("ci", "Point estimate and 95% bootstrap confidence interval for each metric.")
+        ui.table_caption("ci", "Estimate and 95% interval for each metric.")
         st.dataframe(wide[["Model", "Precision", "Recall", "F1", "ROC AUC", "Avg. precision"]], hide_index=True,
                      width="stretch")
         plot(charts.ci_plot(ci), animate=False)
-        ui.figure_caption("ciplot", "Point estimates with 95% bootstrap intervals. Overlapping intervals mean the "
-                                    "difference between two detectors is not clearly established.")
+        ui.figure_caption("ciplot", "Overlapping intervals mean the difference between two detectors is not clearly established.")
 
-        ui.section("2.4  Operating point (what-if)",
-                   "Flagging more accounts finds more insiders (recall rises) but also more false alarms "
-                   "(precision usually falls). Choose a detector and a flagging share to see the trade-off.")
+        ui.section("What-if: flagging rate",
+                   "Flag more accounts and you catch more insiders (recall rises) but raise more false alarms "
+                   "(precision falls). Pick a detector and a rate to see the trade-off.")
         c1, c2 = st.columns([1, 2])
         det = c1.selectbox("Detector", list(MODELS), key="whatif_det")
         pct = c2.slider("Share of accounts flagged (%)", 1, 20, int(round(CONTAMINATION * 100)), key="whatif_rate")
@@ -272,29 +257,26 @@ with tab_eval:
                         ("Recall", f"{cur.Recall:.3f}", "share of insiders caught"),
                         ("F1", f"{cur.F1:.3f}", "harmonic mean")], animate=False)
         plot(charts.operating_chart(curve, pct / 100), animate=False)
-        ui.figure_caption("operating", f"Precision, recall and F1 of the {det} detector as the flagged share "
-                                       "of accounts increases; the dash-dot line marks the selected operating point.")
+        ui.figure_caption("operating", f"{det}: precision, recall and F1 as the flagged share grows. The dashed line is your selection.")
 
-    ui.section("2.5  Agreement between detectors")
+    ui.section("Do the detectors agree?")
     a, b = st.columns(2)
     kappa = load_csv(RESULTS_DIR / "model_consistency.csv", mtime(RESULTS_DIR / "model_consistency.csv"),
                      index_col=0)
     with a:
         plot(charts.kappa_heatmap(kappa))
-        ui.figure_caption("kappa", "Cohen's kappa between detector decisions (1 = identical, 0 = chance level).")
+        ui.figure_caption("kappa", "Cohen's kappa between detectors (1 = identical, 0 = chance).")
     with b:
         plot(charts.vote_combinations(results))
-        ui.figure_caption("votes", "Accounts flagged by each exact combination of detectors "
-                                   "(IF, Isolation Forest; SVM, One-Class SVM).")
+        ui.figure_caption("votes", "Accounts flagged by each combination of detectors (IF = Isolation Forest, SVM = One-Class SVM).")
     if len(cons):
         stab = cons.get("isolation_forest_seed_stability_jaccard")
         if stab is not None:
-            st.markdown(f"<p class='meta'>Isolation Forest seed stability (Jaccard overlap of flagged accounts "
-                        f"across five random seeds): <b>{float(stab):.3f}</b>.</p>", unsafe_allow_html=True)
+            st.markdown(f"<p class='meta'>Isolation Forest stability across five random seeds (Jaccard overlap of flagged accounts): <b>{float(stab):.3f}</b>.</p>", unsafe_allow_html=True)
 
 # ------------------------------------------------------------------- users
 with tab_users:
-    ui.section("3.1  Accounts under review")
+    ui.section("Accounts under review", "Filter by risk level or search for an account, then open its profile below.")
     f1, f2 = st.columns([2, 1])
     levels = f1.multiselect("Risk level", ["Medium", "High", "Critical", "Low"], default=["High", "Critical"])
     query = f2.text_input("Search account")
@@ -305,7 +287,7 @@ with tab_users:
     show = table[["user", "risk_level", "anomaly_votes", "IsolationForest", "OneClassSVM", "LOF"]].copy()
     for m in ["IsolationForest", "OneClassSVM", "LOF"]:
         show[m] = show[m].map({-1: "Flagged", 1: "-"})
-    ui.table_caption("accounts", "Accounts matching the selected risk levels and the detectors that flagged them.")
+    ui.table_caption("accounts", "Accounts matching the filter and the detectors that flagged them.")
     st.dataframe(show, hide_index=True, width="stretch", height=260, column_config={
         "user": "Account", "risk_level": "Risk", "anomaly_votes": st.column_config.ProgressColumn(
             "Votes", min_value=0, max_value=3, format="%d / 3")})
@@ -313,9 +295,8 @@ with tab_users:
     flagged_users = table["user"].head(25).tolist()
     if flagged_users:
         plot(charts.feature_heatmap(z_all.loc[flagged_users]))
-        ui.figure_caption("fheat", "Feature z-scores of the selected accounts relative to all accounts "
-                                   "(red = above the population mean, blue = below; clipped at 4).")
-        ui.section("3.2  Account profile")
+        ui.figure_caption("fheat", "How each account differs from the population (red = above average, blue = below).")
+        ui.section("Account profile")
         u = st.selectbox("Account", table["user"].tolist())
         row = risk.set_index("user").loc[u]
         ev = clean[clean["user"] == u]
@@ -328,18 +309,16 @@ with tab_users:
         a, b = st.columns(2)
         with a:
             plot(charts.zscore_bar(z_all.loc[u]))
-            ui.figure_caption("zbar", f"Ten largest behavioural deviations for account {ui.esc(u)}.")
+            ui.figure_caption("zbar", f"The ten biggest behavioural deviations for {ui.esc(u)}.")
         with b:
             plot(charts.user_timeline(ev))
-            ui.figure_caption("timeline", f"Logon events of account {ui.esc(u)} by time of day. Shaded bands mark "
-                                          "off-hours.")
+            ui.figure_caption("timeline", f"{ui.esc(u)}: logon events by time of day. Shaded bands are off-hours.")
     else:
         ui.callout("No accounts match the selected filter.")
 
 # ------------------------------------------------------------------ alerts
 with tab_alerts:
-    ui.section("4.1  Alert stream", f"An alert is raised when at least {ALERT_MIN_VOTES} of 3 detectors flag an "
-                                     "account, and is escalated when more detectors agree.")
+    ui.section("Alert stream", f"An alert fires when {ALERT_MIN_VOTES} or more of 3 detectors flag an account, and escalates as more detectors agree.")
     auto = st.toggle("Refresh every 5 seconds", value=False)
 
     @st.fragment(run_every=5 if auto else None)
@@ -353,8 +332,8 @@ with tab_alerts:
                         ("Critical", int((alerts["risk_level"] == "Critical").sum()), "all detectors agree"),
                         ("Accounts alerted", alerts["user"].nunique(), "distinct")])
         plot(charts.alerts_timeline(alerts))
-        ui.figure_caption("alerts", "Time at which each account crossed the alert threshold.")
-        ui.table_caption("alerttable", "Alert log, most recent first.")
+        ui.figure_caption("alerts", "When each account crossed the alert threshold.")
+        ui.table_caption("alerttable", "Alert log, newest first.")
         st.dataframe(alerts.iloc[::-1], hide_index=True, width="stretch", height=300)
 
     live_alerts()
@@ -365,13 +344,13 @@ with tab_attack:
 
 # ------------------------------------------------------------- methodology
 with tab_method:
-    ui.section("6.1  Data")
+    ui.section("Data")
     st.markdown(
         "Only interactive logon events are used: Windows Event ID 4624 (successful logon) and 4625 (failed "
         "logon). Logs are accepted as CSV, as a Windows Get-WinEvent export, in the CERT r4.2 `logon.csv` format "
         "and as Linux sshd `auth.log`. Records are cleaned and validated before feature extraction. Device, file "
         "and e-mail activity are not used.")
-    ui.section("6.2  Features")
+    ui.section("Features")
     st.markdown(
         f"Each account is summarised by {len(FEATURE_COLS)} behavioural features computed over a rolling window of "
         f"{WINDOW_DAYS} days, including failure ratio and longest failure streak, failure followed by success, "
@@ -379,8 +358,8 @@ with tab_method:
         "burstiness of event timing, and deviation from the account's own working-hours baseline. Features are "
         "standardised (z-scores) before modelling. Accounts with fewer than "
         f"{MIN_EVENTS_FOR_SCORING} events are not scored.")
-    ui.section("6.3  Detectors and decision rule")
-    ui.table_caption("detectors", "Detectors and their principal settings.")
+    ui.section("Detectors and decision rule")
+    ui.table_caption("detectors", "The three detectors and their settings.")
     st.dataframe(pd.DataFrame({
         "Detector": ["Isolation Forest", "One-Class SVM", "Local Outlier Factor"],
         "Principle": ["Random partitioning isolates anomalies in few splits",
@@ -388,18 +367,18 @@ with tab_method:
                       "Compares local density with that of neighbours"],
         "Setting": [f"contamination = {CONTAMINATION}", f"RBF kernel, nu = {CONTAMINATION}",
                     f"contamination = {CONTAMINATION}"]}), hide_index=True, width="stretch")
-    ui.table_caption("risk", "Risk level as a function of detector agreement.")
+    ui.table_caption("risk", "Risk level by detector agreement.")
     st.dataframe(pd.DataFrame({
         "Detectors flagging": [0, 1, 2, 3], "Risk level": ["Low", "Medium", "High", "Critical"],
         "Alert": ["No", "No", "Yes", "Yes, escalated"]}), hide_index=True, width="stretch")
-    ui.section("6.4  Evaluation protocol")
+    ui.section("How it is evaluated")
     st.markdown(
         "Reference labels are used only for scoring. Reported measures are precision, recall and F1 at the "
         "flagging threshold, ROC AUC and average precision from the raw scores, Cohen's kappa between detectors, "
         "and the Jaccard overlap of flagged accounts across random seeds. A stratified 50/50 held-out split is "
         "provided in `holdout_eval.py`, and `stream_model_eval.py` evaluates the models used by the real-time "
         "monitor.")
-    ui.section("6.5  Limitations")
+    ui.section("Known limitations")
     for t in ["Recall is low at the alert threshold: many true insiders are not flagged. Alerts are leads for an "
               "analyst, not verdicts.",
               "The One-Class SVM and LOF detectors rank accounts close to chance on the benchmark; the Isolation "
@@ -412,9 +391,9 @@ with tab_method:
               "synthetic data generator.",
               "Only logon events are used; file, device and e-mail behaviour are future work."]:
         st.markdown(f"- {t}")
-    ui.section("6.6  Reproducibility")
+    ui.section("Reproducibility")
     models_mtime = max((p.stat().st_mtime for p in MODELS_DIR.glob("*.pkl")), default=0)
-    ui.table_caption("repro", "Environment and settings that produced the figures on this page.")
+    ui.table_caption("repro", "Environment and settings behind the numbers on this page.")
     st.dataframe(pd.DataFrame({"Item": [
         "Python", "scikit-learn", "pandas", "NumPy", "Streamlit", "Random state", "Contamination",
         "Feature window (days)", "Number of features", "Code version (git commit)",

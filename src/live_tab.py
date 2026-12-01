@@ -187,9 +187,9 @@ def session_banner():
 # ====================================================================== sample login system
 def render_system():
     pipe = get_pipeline()
-    ui.section("Sample login system",
-               "A small web login that writes every attempt to a logon log. The log is read by the detectors "
-               "within seconds, so you can watch normal and abnormal behaviour being told apart.")
+    ui.section("Sign-in demo",
+               "A working login. Every attempt is written to a logon log, picked up by the detectors within "
+               "seconds, and scored for normal or abnormal behaviour.")
     ui.callout("Demo only: do not use a real password. Accounts live in a local SQLite file on the server and "
                "the logon log is shared by everyone using this page. Event times use the "
                f"<b>{LOCAL_TZ}</b> clock.", "note")
@@ -270,8 +270,8 @@ def render_system():
 
 # ====================================================================== live monitor
 def render_monitor():
-    ui.section("Live monitor", "Every logged event is scored by Isolation Forest, One-Class SVM and Local Outlier "
-                               "Factor on the account's behaviour so far. Two or more votes raise an alert.")
+    ui.section("Live monitor", "Each logged event is scored by three detectors against the account's behaviour so far. "
+                               "Two or more votes raise an alert.")
     auto = st.toggle("Auto-refresh every 3 seconds", value=True, key="live_auto")
 
     @st.fragment(run_every=3 if auto else None)
@@ -280,8 +280,8 @@ def render_monitor():
         pipe.poll()
         df = pipe.frame()
         if df.empty:
-            ui.callout("No events yet. Use the <b>Sample login system</b> tab: sign up, sign in, then add normal "
-                       "history and simulate an attack.", "note")
+            ui.callout("No events yet. Open the <b>Sign-in demo</b> tab: create an account, sign in, add normal "
+                       "history, then simulate an attack.", "note")
             return
         scored = df[df["status"] == "scored"]
         votes = scored["votes"]

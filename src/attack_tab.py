@@ -28,27 +28,24 @@ def _banner(r):
     w = r["worst"]
     patterns = ui.esc("; ".join(r["patterns"])) if r["patterns"] else "no specific attack pattern matched"
     if r["verdict"] == "Low":
-        ui.callout("No account looks unusual in this file.", "Low", "Low risk.")
+        ui.callout("Nothing unusual in this file.", "Low", "Low risk.")
         return
-    text = (f"Most suspicious account: <b>{ui.esc(w['user'])}</b> ({w['votes']} of 3 detectors agree). "
-            f"Indicators: {patterns}.")
+    text = (f"Top suspect: <b>{ui.esc(w['user'])}</b> ({w['votes']} of 3 detectors agree). Indicators: {patterns}.")
     if r["verdict"] == "Medium":
-        text += " Only one detector flags this account, so the signal is weak and no alert is raised."
+        text += " Only one detector flags it, so the signal is weak and no alert is raised."
     ui.callout(text, r["verdict"], f"{r['verdict']} risk.")
 
 
 def _drift(r, name, plot):
     n, total = r["n_shift"], len(r["shift"])
-    note = {"Low": "The file resembles the training data, so model flags are directly comparable.",
-            "Moderate": "Some behaviour differs from the training data; treat borderline flags with care.",
-            "High": "The file differs strongly from the training data (or the attack itself is population-wide, "
-                    "such as password spraying). Interpret model flags with caution and consider retraining on "
-                    "local data."}[r["drift"]]
+    note = {"Low": "This file looks like the training data, so flags are directly comparable.",
+            "Moderate": "Some behaviour differs from the training data. Treat borderline flags with care.",
+            "High": "This file differs strongly from the training data (or the attack is population-wide, like password "
+                    "spraying). Read flags with caution and consider retraining on local data."}[r["drift"]]
     a, b = st.columns(2)
     with a:
         plot(charts.zscore_bar(r["shift"], top=8))
-        ui.figure_caption(f"atk-d-{name}", f"Median deviation of this file's accounts from the training population "
-                                           f"for the eight most shifted features.")
+        ui.figure_caption(f"atk-d-{name}", "Eight features that moved most away from the training population (median shift).")
     with b:
         ui.callout(f"{n} of {total} features have a median shift of at least 1 standard deviation. {note}",
                    {"Low": "Low", "Moderate": "Medium", "High": "High"}[r["drift"]],
@@ -56,10 +53,10 @@ def _drift(r, name, plot):
 
 
 def render(plot):
-    ui.section("5.1  Analysis of uploaded log files",
-               "Upload one or more logon files: CSV with timestamp, user, pc, event_id and logon_type; a Windows "
-               "Get-WinEvent export; a CERT logon.csv; or a Linux sshd auth.log. Each file is scored by the three "
-               "detectors and checked against explainable attack indicators.")
+    ui.section("Attack simulator",
+               "Drop in your own logon logs: CSV (timestamp, user, pc, event_id, logon_type), a Windows Get-WinEvent "
+               "export, CERT logon.csv or Linux sshd auth.log. Every file is scored by the three detectors and "
+               "checked for known attack patterns.")
     uploads = st.file_uploader("Log files", type=["csv", "log", "txt"], accept_multiple_files=True,
                                key="attack_uploads")
     samples = sorted(SAMPLES.glob("*.csv")) if SAMPLES.exists() else []
@@ -94,8 +91,7 @@ def render(plot):
     if not results:
         return
 
-    ui.table_caption("atk-summary", "Summary of the analysed files. Flagged accounts are those on which at least "
-                                    "two detectors agree.")
+    ui.table_caption("atk-summary", "Analysed files. An account counts as flagged when at least two detectors agree.")
     st.dataframe(pd.DataFrame([{
         "File": n, "Events": r["n_events"], "Accounts": r["n_users"],
         "Flagged": r["n_flagged"], "Risk": r["verdict"],
@@ -117,8 +113,7 @@ def render(plot):
                            "High", "Password spraying.")
             tech = mitre.techniques(r["patterns"])
             if len(tech):
-                ui.table_caption(f"atk-m-{name}", "Detected patterns mapped to MITRE ATT&CK techniques. The mapping is "
-                                                  "indicative: behaviour consistent with a technique, not proof of it.")
+                ui.table_caption(f"atk-m-{name}", "Detected patterns mapped to MITRE ATT&CK. Indicative only: behaviour consistent with a technique, not proof.")
                 st.dataframe(tech, hide_index=True, width="stretch", column_config={
                     "Reference": st.column_config.LinkColumn("Reference", display_text="ATT&CK page"),
                     "Tactic": st.column_config.TextColumn("Tactic", width="large")})
@@ -128,8 +123,7 @@ def render(plot):
             if show.empty:
                 st.caption("No account was flagged by any detector.")
                 continue
-            ui.table_caption(f"atk-t-{name}", f"Accounts flagged in {ui.esc(name)}, with the detectors that flagged "
-                                              "them, rule-based attack indicators and their most unusual features.")
+            ui.table_caption(f"atk-t-{name}", f"Flagged accounts in {ui.esc(name)} with detectors, attack indicators and most unusual features.")
             st.dataframe(show[["user", "risk", "votes", "models", "indicators", "most unusual", "events"]],
                          hide_index=True, width="stretch", column_config={
                 "user": "Account", "risk": "Risk", "models": "Detectors", "events": "Events",
@@ -141,12 +135,10 @@ def render(plot):
             a, b = st.columns(2)
             with a:
                 plot(charts.zscore_bar(r["z"].loc[u]))
-                ui.figure_caption(f"atk-z-{name}", f"Largest behavioural deviations of {ui.esc(u)}, the most "
-                                                   f"suspicious account in {ui.esc(name)}.")
+                ui.figure_caption(f"atk-z-{name}", f"Biggest deviations for {ui.esc(u)}, the top suspect in {ui.esc(name)}.")
             with b:
                 plot(charts.user_timeline(r["events"][r["events"]["user"] == u]))
-                ui.figure_caption(f"atk-tl-{name}", f"Logon events of {ui.esc(u)} by time of day; shaded bands "
-                                                    "mark off-hours.")
+                ui.figure_caption(f"atk-tl-{name}", f"{ui.esc(u)}: logon events by time of day. Shaded bands are off-hours.")
     st.markdown("<p class='meta'>Indicators are simple, explainable rules. Risk levels come from models trained on "
                 "the CERT r4.2 benchmark. A flag marks unusual behaviour, not a confirmed incident.</p>",
                 unsafe_allow_html=True)

@@ -32,11 +32,11 @@ def render(results=None, truth=None):
 
 
     if results is not None:
-        ui.section("Review budget: how many accounts can an analyst check?",
-                   "Rank accounts by the Isolation Forest anomaly score and flag only the top N. "
-                   "Move the slider to see how many true insiders each budget finds.")
+        ui.section("Analyst review budget",
+                   "Accounts are ranked by Isolation Forest anomaly score and only the top N are reviewed. "
+                   "Slide to see how many real insiders each budget catches.")
         n_max = min(200, len(results))
-        k = st.slider("Accounts reviewed (top N by anomaly score)", 5, n_max, 50, step=5)
+        k = st.slider("Accounts reviewed (top N by score)", 5, n_max, 50, step=5)
         score = -results["IF_score"].to_numpy()
         order = score.argsort()[::-1][:k]
         top = results.iloc[order][["user"]].copy()
@@ -55,11 +55,11 @@ def render(results=None, truth=None):
                      hide_index=True, width="stretch", height=320)
         st.download_button("Download this review list (CSV)", top.to_csv(index=False).encode("utf-8"),
                            file_name=f"review_list_top{k}.csv", mime="text/csv")
-        st.caption("A flag marks unusual behaviour. It is not evidence of an incident; a person must review it.")
+        st.caption("A flag marks unusual behaviour. It is not proof of an incident; a person must review it.")
 
-    ui.section("Feature-family ablation",
-               "Isolation Forest re-trained with each feature family removed or used alone (5 seeds). "
-               "The personal-baseline family carries most of the signal.")
+    ui.section("Which features matter?",
+               "Isolation Forest retrained with each feature family removed or used alone (5 seeds). "
+               "Comparing each account with its own past behaviour carries most of the signal.")
     ab = pd.DataFrame([{"Feature set": n, "ROC AUC": m["auc"], "Avg. precision": m["ap"], "Precision": m["prec"],
                         "Recall": m["rec"], "F1": m["f1"]} for n, _, m in d["ablation"]])
     fig = go.Figure(go.Bar(x=ab["ROC AUC"], y=ab["Feature set"], orientation="h", text=ab["ROC AUC"],
@@ -67,11 +67,11 @@ def render(results=None, truth=None):
     fig.update_layout(height=420, xaxis_range=[0.4, 0.85], yaxis_autorange="reversed",
                       margin=dict(l=10, r=10, t=10, b=30), xaxis_title="ROC AUC")
     ui.plot(fig)
-    ui.table_caption("ablation", "Metrics for each feature set (labels used for analysis only).")
+    ui.table_caption("ablation", "Results per feature set (labels used for grading only).")
     st.dataframe(ab, hide_index=True, width="stretch")
 
-    ui.section("Sensitivity to the contamination setting",
-               "Flagging fewer accounts raises precision and lowers recall. The right setting follows analyst capacity.")
+    ui.section("Tuning the flagging rate",
+               "Flagging fewer accounts raises precision and lowers recall. Pick the rate your analysts can handle.")
     names = {"IF": "Isolation Forest", "SVM": "One-Class SVM", "LOF": "LOF"}
     fig = go.Figure()
     for k, rows in d["cont"].items():
@@ -83,20 +83,19 @@ def render(results=None, truth=None):
     for k, rows in d["hp"].items():
         for v, auc in rows:
             hp.append({"Parameter": k, "Value": str(v), "ROC AUC": auc})
-    ui.table_caption("hyper", "ROC AUC when one hyperparameter is varied. LOF improves with a larger "
-                     "neighbourhood, but the value was chosen with labels, so it is optimistic.")
+    ui.table_caption("hyper", "ROC AUC as one setting changes. LOF improves with a larger neighbourhood, but that value was picked with labels, so treat it as optimistic.")
     st.dataframe(pd.DataFrame(hp), hide_index=True, width="stretch", height=35 * 16 + 3)
 
-    ui.section("Error analysis",
-               "Missed insiders look like ordinary users; false positives look like administrators.")
+    ui.section("Where the models go wrong",
+               "Missed insiders look like ordinary users; false alarms look like administrators.")
     err = pd.DataFrame(d["err"]).T.reset_index().rename(columns={"index": "Group", "n": "Users"})
     st.dataframe(err, hide_index=True, width="stretch")
     sc = pd.DataFrame([{"Scenario": k, "Insiders": v["n"], "Detected at threshold": v["tp"],
                         "AUC vs all normal users": d["scen_auc"][k]} for k, v in d["err_scen"].items()])
-    ui.table_caption("scen", "Detection by insider scenario. Scenario 3 reflects an administrator-like role.")
+    ui.table_caption("scen", "Detection by insider scenario. Scenario 3 behaves like an administrator role.")
     st.dataframe(sc, hide_index=True, width="stretch")
     st.caption(d.get("note", ""))
 
-    ui.section("About this project")
+    ui.section("About the project")
     st.markdown("**Author:** G.M. Methum Dulneth (HCL/IT/CYBR/2095), BSc (Hons) Cyber Security, "
                 "Birmingham City University. **Supervisor:** Anjana Piyasena.")

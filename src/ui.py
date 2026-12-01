@@ -308,14 +308,15 @@ def _number(kind: str, key: str) -> int:
 
 
 def figure_caption(key: str, text: str):
-    st.markdown(f"<p class='cap'><b>Figure {_number('Figure', key)}.</b> {text}</p>", unsafe_allow_html=True)
+    st.markdown(f"<p class='cap'>{text}</p>", unsafe_allow_html=True)
 
 
 def table_caption(key: str, text: str):
-    st.markdown(f"<p class='tcap'><b>Table {_number('Table', key)}.</b> {text}</p>", unsafe_allow_html=True)
+    st.markdown(f"<p class='tcap'>{text}</p>", unsafe_allow_html=True)
 
 
 def section(title: str, lead: str = None):
+    title = re.sub(r"^\d+\.\d+\s+", "", title)          # no academic section numbers
     st.markdown(f"<div class='sec'>{esc(title)}</div>", unsafe_allow_html=True)
     if lead:
         st.markdown(f"<p class='lead'>{lead}</p>", unsafe_allow_html=True)
