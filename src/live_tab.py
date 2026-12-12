@@ -32,8 +32,7 @@ def _style(df):
 def verdict(row):
     """Plain-language verdict for one scored row."""
     if row["status"] != "scored":
-        return ("note", f"Learning this account's normal behaviour ({row['status'].replace('learning ', '')} events). "
-                        "Scoring starts at 20 events - use <b>Add normal history</b> to skip the wait.")
+        return ("note", "Building this account's normal behaviour profile.")
     why = f" Reasons: {row['reasons']}." if row["reasons"] else ""
     models = row["models"].replace("+", ", ") or "none"
     if int(row["votes"]) >= 2:
@@ -43,19 +42,46 @@ def verdict(row):
                     f"this account ({models}).{why}")
 
 
+def _alert_count():
+    return len(pd.read_csv(LIVE_ALERT_FILE)) if LIVE_ALERT_FILE.exists() else 0
+
+
 def sign_in(pipe, user, pw, place_name):
-    """Check credentials, write the logon event (step 3), let the models score it (step 4).
-    Returns (ok, last scored row of that user or None)."""
+    """Check credentials and write the logon event; the models score it. A wrong username or password is a
+    fake login and always raises an alert. Returns (ok, last scored row of that user or None)."""
     pc, lt = PLACES[place_name]
     ok = auth_store.verify(user, pw)
-    auth_log.log_event(user, ok, pc.format(u=user.upper()), lt, source="web-login")
+    before = _alert_count()
+    ev = auth_log.log_event(user, ok, pc.format(u=(user or "").upper()), lt, source="web-login")
     pipe.poll()
-    st.session_state["demo_user"] = user.upper()
+    mine = pipe.frame()
+    mine = mine[mine["user"] == (user or "").upper()]
+    last = mine.iloc[-1] if len(mine) else None
+    if not ok and _alert_count() == before:             # models did not alert on their own: raise it now
+        def num(k):
+            v = last[k] if last is not None else None
+            return 0 if v is None or pd.isna(v) else v
+        pipe.alerter.send({"time": ev["timestamp"], "user": ev["user"], "risk_level": "High",
+                           "votes": int(num("votes")), "models": "fake login (wrong credentials)",
+                           "fail_ratio": float(num("fail_ratio")), "off_hours_ratio": float(num("off_hours_ratio")),
+                           "unique_pcs": int(num("unique_pcs")), "max_fail_streak": int(num("max_fail_streak"))})
+    st.session_state["demo_user"] = (user or "").upper()
     if ok:
         st.session_state["signed_in"] = user.upper()
-    mine = pipe.frame()
-    mine = mine[mine["user"] == user.upper()]
-    return ok, (mine.iloc[-1] if len(mine) else None)
+        st.session_state["flash"] = f"Genuine login: signed in as {user.upper()}."
+    return ok, last
+
+
+def new_account(pipe, name, pw):
+    """Create an account and quietly give it a normal history so its logins can be scored right away."""
+    ok, m = auth_store.create_user(name, pw)
+    if ok:
+        demo_traffic.seed_normal(name)
+        pipe.poll()
+    return ok, m
+
+
+FAKE_MSG = "Fake login: wrong username or password. An alert has been raised."
 
 
 GATE_CSS = """
@@ -142,13 +168,13 @@ def gate():
                         ok, _row = sign_in(pipe, u, pw, place)
                         if ok:
                             st.rerun()
-                        st.error("Wrong username or password.")
+                        st.error(FAKE_MSG)
             else:
                 with st.form("gate_up", border=False):
                     u2 = st.text_input("Choose a username", key="gate_su")
                     p2 = st.text_input("Choose a password", type="password", key="gate_sp")
                     if st.form_submit_button("Create account", width="stretch"):
-                        ok, m = auth_store.create_user(u2, p2)
+                        ok, m = new_account(pipe, u2, p2)
                         (st.success if ok else st.error)(m + (" Switch to Sign in." if ok else ""))
             st.markdown("<p class='gate-note'>Sign-in activity (time, device, result) is recorded in the logon log and "
                         "analysed by three unsupervised models. Demo system: do not use a real password.</p>",
@@ -162,6 +188,8 @@ def gate():
 def session_banner():
     """Slim status bar under the top bar: who is signed in and the model verdict for their account."""
     user = st.session_state.get("signed_in")
+    if st.session_state.get("flash"):
+        st.toast(st.session_state.pop("flash"))
     a, b = st.columns([8, 1.2], vertical_alignment="center")
     with a:
         if user:
@@ -187,13 +215,9 @@ def session_banner():
 # ====================================================================== sample login system
 def render_system():
     pipe = get_pipeline()
-    ui.section("Sign-in demo",
-               "A working login. Every attempt is written to a logon log, picked up by the detectors within "
-               "seconds, and scored for normal or abnormal behaviour.")
-    ui.callout("Demo only: do not use a real password. Accounts live in a local SQLite file on the server and "
-               "the logon log is shared by everyone using this page. Event times use the "
-               f"<b>{LOCAL_TZ}</b> clock.", "note")
-
+    ui.section("Sign in",
+               "Every attempt is recorded in the logon log and checked by the detectors within seconds. "
+               "Correct details are a genuine login; wrong details are a fake login and raise an alert.")
     place_name = st.radio("Where are you signing in from?", list(PLACES), horizontal=True,
                           help="Device and time of day are behavioural features, like in the real Windows logs.")
     c1, c2 = st.columns(2)
@@ -204,9 +228,9 @@ def render_system():
             su_user = st.text_input("Username", key="su_user")
             su_pw = st.text_input("Password", type="password", key="su_pw")
             if st.form_submit_button("Create account", width="stretch"):
-                msg = auth_store.create_user(su_user, su_pw)
-                if msg[0]:                       # pre-fill the other boxes (they are created further down)
-                    st.session_state["in_user"] = st.session_state["demo_user"] = su_user.upper()
+                msg = new_account(pipe, su_user, su_pw)
+                if msg[0]:
+                    st.session_state["in_user"] = su_user.upper()
     with c2:
         with st.form("signin"):
             st.markdown("**2. Sign in**")
@@ -218,10 +242,13 @@ def render_system():
 
     if go_in:
         ok, last = sign_in(pipe, in_user, in_pw, place_name)
-        (st.success if ok else st.error)(f"Signed in as {in_user.upper()}." if ok else "Wrong username or password.")
+        if ok:
+            st.success(f"Genuine login: signed in as {in_user.upper()}.")
+        else:
+            st.error(FAKE_MSG)
         if last is not None:
             kind, text = verdict(last)
-            ui.callout(text, "High" if kind == "warn" else "note", title="Behaviour check (unsupervised models)")
+            ui.callout(text, "High" if kind == "warn" else "note", title="Behaviour check")
 
     user = st.session_state.get("signed_in")
     if user:
@@ -232,40 +259,16 @@ def render_system():
             st.session_state["guest"] = False
             st.rerun()
 
-    ui.section("Demo controls", "Real users take days to build a history, so these buttons write demo traffic "
-                                "into the same logon log.")
-    target = st.text_input("Account to use", key="demo_user",
-                           placeholder="sign up first, then type the username")
-    d1, d2, d3 = st.columns([1, 2, 1])
-    if d1.button("Add normal history", help="32 days of one office-hours logon per weekday, no failures"):
-        if auth_store.user_exists(target):
-            n = len(demo_traffic.seed_normal(target))
-            pipe.poll()
-            st.success(f"Wrote {n} normal events for {target.upper()}.")
-        else:
-            st.warning("Create that account first.")
-    scen = d2.selectbox("Attack scenario", list(demo_traffic.SCENARIOS), label_visibility="collapsed")
-    if d2.button("Simulate attack on this account"):
-        if auth_store.user_exists(target):
-            n = len(demo_traffic.simulate_attack(target, demo_traffic.SCENARIOS[scen]))
-            pipe.poll()
-            st.success(f"Wrote {n} attack events. Open the Live monitor tab to see the verdicts.")
-        else:
-            st.warning("Create that account first.")
-    if d3.button("Reset everything", help="Deletes accounts, log and verdicts"):
-        auth_log.reset()
-        SCORED_FILE.unlink(missing_ok=True)
-        LIVE_ALERT_FILE.unlink(missing_ok=True)
-        auth_store.DB_FILE.unlink(missing_ok=True)
-        get_pipeline.clear()
-        st.session_state.clear()
-        st.rerun()
-
-    ui.section("System log", "What the login system wrote (Windows Security style: 4624 success, 4625 failure).")
-    if TEXT_LOG.exists():
-        st.code("".join(TEXT_LOG.read_text().splitlines(keepends=True)[-12:]), language="text")
+    ui.section("Recent logins", "Latest sign-in attempts on this system.")
+    df = pipe.frame()
+    df = df[df["source"] == "web-login"].iloc[::-1].head(12)
+    if len(df):
+        show = pd.DataFrame({"Time": df["time"], "Account": df["user"], "Device": df["pc"],
+                             "Result": df["event"].map(lambda e: "Genuine login" if e.startswith("Success")
+                                                       else "Fake login (alert raised)")})
+        st.dataframe(show, hide_index=True, width="stretch")
     else:
-        st.caption("No log yet. Sign up and sign in above.")
+        st.caption("No sign-in attempts yet.")
 
 
 # ====================================================================== live monitor
@@ -280,8 +283,7 @@ def render_monitor():
         pipe.poll()
         df = pipe.frame()
         if df.empty:
-            ui.callout("No events yet. Open the <b>Sign-in demo</b> tab: create an account, sign in, add normal "
-                       "history, then simulate an attack.", "note")
+            ui.callout("No events yet. Open the <b>Sign-in</b> tab, create an account and sign in.", "note")
             return
         scored = df[df["status"] == "scored"]
         votes = scored["votes"]

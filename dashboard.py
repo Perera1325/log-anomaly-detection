@@ -10,6 +10,7 @@ import streamlit as st
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 from bootstrap import ensure_ready
+from src.live_pipeline import LIVE_ALERT_FILE
 from config import (ALERT_FILE, ALERT_MIN_VOTES, CLEAN_FILE, COMPARISON_FILE, CONTAMINATION, FEATURE_FILE,
                     MIN_EVENTS_FOR_SCORING, MODEL_RESULTS_FILE, MODELS_DIR, OFF_HOURS, RANDOM_STATE, RESULTS_DIR,
                     RISK_FILE, ROOT, TRUTH_FILE, WINDOW_DAYS)
@@ -148,7 +149,7 @@ st.markdown(
     unsafe_allow_html=True)
 
 (tab_over, tab_sys, tab_live, tab_eval, tab_users, tab_alerts, tab_attack, tab_insights, tab_method) = st.tabs(
-    ["Overview", "Sign-in demo", "Live monitor", "Model performance", "Accounts", "Alerts",
+    ["Overview", "Sign-in", "Live monitor", "Model performance", "Accounts", "Alerts",
      "Attack simulator", "Insights", "About"])
 
 # ------------------------------------------------- sample login system + live monitor
@@ -323,12 +324,14 @@ with tab_alerts:
 
     @st.fragment(run_every=5 if auto else None)
     def live_alerts():
-        if not ALERT_FILE.exists():
-            ui.callout("No alerts yet. Run <code>python monitor.py</code> or send events to the API "
-                       "(<code>POST /events</code>).")
+        files = [f for f in (ALERT_FILE, LIVE_ALERT_FILE) if f.exists()]
+        if not files:
+            ui.callout("No alerts yet. Sign in with a wrong password on the Sign-in tab to raise one.")
             return
-        alerts = pd.read_csv(ALERT_FILE)
-        ui.key_figures([("Alerts", len(alerts), "since monitor start"),
+        alerts = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+        alerts["time"] = pd.to_datetime(alerts["time"], errors="coerce")
+        alerts = alerts.sort_values("time").reset_index(drop=True)
+        ui.key_figures([("Alerts", len(alerts), "all sources"),
                         ("Critical", int((alerts["risk_level"] == "Critical").sum()), "all detectors agree"),
                         ("Accounts alerted", alerts["user"].nunique(), "distinct")])
         plot(charts.alerts_timeline(alerts))
