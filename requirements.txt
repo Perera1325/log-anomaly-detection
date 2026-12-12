@@ -1,7 +1,7 @@
 pandas
 numpy
-scikit-learn
-joblib
+scikit-learn==1.8.0
+joblib>=1.4
 matplotlib
 plotly>=5.20
 streamlit>=1.50
